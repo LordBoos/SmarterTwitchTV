@@ -8450,8 +8450,14 @@
         publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
         WebVersion: 'December 17 2026',
-        WebTag: 778, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 779, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 17 2026 (Web 779)',
+                changes: [
+                    'Fix: Kick live streams show their thumbnails again (Kick moved them to a new address), also for streams opened from the channel page and in History'
+                ]
+            },
             {
                 title: 'December 17 2026 (Web 778)',
                 changes: [
@@ -20188,6 +20194,7 @@
     var KickApi_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
     var KickApi_ImgHosts = /^(images\.kick\.com|files\.kick\.com|clips\.kick\.com|stream\.kick\.com)$/;
     var KickApi_ClipHost = /^clips\.kick\.com$/;
+    var KickApi_ThumbRegex = /^https:\/\/web\.kick\.com\/api\/v1\/channels\/(\d{1,12})\/thumbnail\.jpeg$/;
     var KickApi_SlugRegex = /^[\w-]{1,40}$/;
     var KickApi_IsoRegex = /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:?\d\d)?$/;
     var KickApi_IdRegex = /^[\w-]+$/;
@@ -20244,7 +20251,16 @@
     function KickApi_Img(url) {
         if (typeof url !== 'string') return '';
 
-        return ChatMulti_SafeUrl(url.split('?')[0], KickApi_ImgHosts) || '';
+        url = url.split('?')[0];
+        var thumb = url.match(KickApi_ThumbRegex);
+
+        return thumb ? KickApi_ChannelThumb(thumb[1]) : ChatMulti_SafeUrl(url, KickApi_ImgHosts) || '';
+    }
+
+    //Live thumbnail of a channel (numeric channel id). Kick takes only ?height=160|360|480|720|1080 and answers 400 to any other query,
+    //the '#' keeps the cache token the callers append (Main_randomImg) out of the request; Kick sends max-age=60 itself
+    function KickApi_ChannelThumb(channelId) {
+        return 'https://web.kick.com/api/v1/channels/' + channelId + '/thumbnail.jpeg?height=360#';
     }
 
     //Kick sends the full language name ('English') where Twitch sends the iso code, unknown names give no tag
@@ -20344,9 +20360,13 @@
     function KickApi_ChannelLiveCell(json) {
         if (!json || !json.livestream) return null;
 
-        var user = json.user || {};
+        var user = json.user || {},
+            cell = KickApi_LiveCell(json.livestream, {slug: json.slug, username: user.username, avatar: user.profile_pic || user.profilepic});
 
-        return KickApi_LiveCell(json.livestream, {slug: json.slug, username: user.username, avatar: user.profile_pic || user.profilepic});
+        //v2/channels gives no livestream thumbnail, the channel one is known from the channel id
+        if (cell && !cell[0] && /^\d{1,12}$/.test(String(json.id))) cell[0] = KickApi_ChannelThumb(json.id);
+
+        return cell;
     }
 
     // v: item of v2/channels/<slug>/videos, ch: {slug, name}

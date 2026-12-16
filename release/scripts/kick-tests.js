@@ -73,6 +73,17 @@ check(s.KickApi_Headers('').length === 2 && s.KickApi_Headers('t')[2][1] === 'Be
 check(s.KickApi_IsKickId('kick:xqc') && !s.KickApi_IsKickId('12345') && !s.KickApi_IsKickId(null), 'kick id test');
 check(s.KickApi_CardIcon(c).indexOf('chat_pi_kick') !== -1 && s.KickApi_CardIcon(['', 'tw']) === '', 'kick icon only on kick rows');
 
+// Kick live thumbnails since 2026-12: web.kick.com/api/v1/channels/<id>/thumbnail.jpeg, only ?height=<fixed> is accepted (400 otherwise)
+{
+    const web = 'https://web.kick.com/api/v1/channels/10415120/thumbnail.jpeg';
+    const img = s.KickApi_Img(web + '?height=720');
+    check(img === web + '?height=360#', 'web.kick.com thumbnail keeps an accepted height');
+    check((img + '?123456').split('#')[0] === web + '?height=360', 'the appended cache token stays in the fragment');
+    check(s.KickApi_Img('https://web.kick.com/api/v1/channels/x/thumbnail.jpeg') === '' && s.KickApi_Img('https://web.kick.com/api/v1/user') === '', 'other web.kick.com urls are not images');
+    const noThumb = Object.assign({}, chan, {id: 10415120, livestream: Object.assign({}, chan.livestream, {thumbnail: null})});
+    check(s.KickApi_ChannelLiveCell(noThumb)[0] === web + '?height=360#', 'v2/channels row without a thumbnail gets the channel one');
+    check(s.KickApi_ChannelLiveCell(Object.assign({}, noThumb, {id: '1"x'}))[0] === '', 'unsafe channel id gives no thumbnail');
+}
 // Ruling 5: the v2/channels live object carries only thumbnail.url; unsafe ids drop the row
 check(s.KickApi_ChannelLiveCell(chan)[0] === chan.livestream.thumbnail.url, 'channel live thumbnail from thumbnail.url');
 check(s.KickApi_LiveCell(Object.assign({}, live, {id: '1"><img'})) === null && s.KickApi_VodCell({video: {uuid: '../x'}}, {slug: 'a'}) === null &&
@@ -1926,7 +1937,7 @@ check(vreq.length === 1, 'twitch vod still queries gql');
     Object.assign(h, {AddUser_IsUserSet: () => true, AddUser_UsernameArray: [{id: 'u'}], Main_values_History_data: {u: store}, Screens_checkDeleteObj: () => {},
         Main_setHistoryItem: () => {}, ScreenObj: {21: {histPosX: [0, 0]}}, Main_HistoryLive: 21});
     extract('app/specific/Main.js', ['Main_Set_history', 'Main_history_GetById', 'Main_history_Clean_deleted', 'Main_Slice'], h);
-    const kickRow = h.KickApi_ChannelLiveCell(Object.assign({}, chan, {livestream: Object.assign({}, chan.livestream, {thumbnail: null})}));
+    const kickRow = h.KickApi_ChannelLiveCell(Object.assign({}, chan, {id: null, livestream: Object.assign({}, chan.livestream, {thumbnail: null})}));
     check(kickRow[0] === '' && kickRow[19] === 'kick', 'v2/channels live row without a thumbnail');
     h.Main_Set_history('live', kickRow);
     check(store.live.length === 1 && store.live[0].id === kickRow[7], 'kick live row without a thumbnail is saved to history');
