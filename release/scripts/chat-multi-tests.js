@@ -618,6 +618,24 @@ function coreSandbox() {
         check(tok.indexOf('yelling in texts aswell') !== -1, 'fixture style message keeps its first word');
         tok = s.ChatLive_extraMessageTokenize(s.ChatKick_Tokens('a [emote:1:x][emote:2:y]b'), 0, 0);
         check(/>\s*b/.test(tok), 'text glued to an emote survives');
+        // 7TV/BTTV/FFZ word on a Kick line, alone, before and after a Kick emote
+        s.extraEmotes[0].frfr = {code: 'frfr', chat_div: '<img class="emoticon" src="7tv-frfr">'};
+        tok = s.ChatLive_extraMessageTokenize(s.ChatKick_Tokens('frfr [emote:37226:KEKW] frfr ok'), 0, 0);
+        check(tok.split('7tv-frfr').length === 3 && tok.indexOf('37226') !== -1 && / ok\s*$/.test(tok), 'third party emote renders on a kick line');
+        delete s.extraEmotes[0].frfr;
+    }
+    // channel emotes: 7TV by the Kick user id only for the Kick chat of a Kick stream
+    {
+        const loads = [], keep = s.ChatLive_loadEmotesChannelSeven_tv;
+        s.ChatLive_loadEmotesChannelSeven_tv = (n, id, user) => loads.push(n + ':' + id + ':' + user);
+        s.ChatKick_Key = s.ChatKick_PusherFallback;
+        s.ChatLive_selectedChannel_id = ['kick:' + chan.slug, ''];
+        var x0 = xhrs.length; start(7, chan.slug, false); xhrs[x0].reply(200, JSON.stringify(chan));
+        check(loads.join() === '0:7:' + chan.user_id, 'kick stream: channel emotes by the kick user id');
+        s.ChatLive_selectedChannel_id = ['160028137', ''];
+        x0 = xhrs.length; start(7, chan.slug, false); xhrs[x0].reply(200, JSON.stringify(chan));
+        check(loads.length === 1, 'linked kick chat on a twitch stream: no kick channel emotes');
+        s.ChatMulti_Stop(0); s.ChatLive_loadEmotesChannelSeven_tv = keep;
     }
 
     // Review Focus 2: restart closes the previous socket, stale XHR / native results are ignored

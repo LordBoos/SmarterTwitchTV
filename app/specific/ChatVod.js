@@ -422,7 +422,7 @@ function Chat_loadEmotesbttvGlobal(data) {
 }
 
 function Chat_loadSeven_tvGlobalEmotes() {
-    if (!extraEmotesDone.Seven_tvGlobal) {
+    if (!extraEmotesDone.seven_tvGlobal) {
         Chat_BaseLoadUrl('https://7tv.io/v3/emote-sets/global', Chat_loadEmotesSuccessSeven_tv, noop_fun);
     } else {
         ChatLive_updateExtraEmotes(extraEmotesDone.seven_tvGlobal, 0);
@@ -432,6 +432,7 @@ function Chat_loadSeven_tvGlobalEmotes() {
 
 function Chat_loadEmotesSuccessSeven_tv(data) {
     ChatLive_loadEmotesseven_tv(JSON.parse(data), 0, true);
+    if (extraEmotes[1]) ChatLive_updateExtraEmotes(extraEmotesDone.seven_tvGlobal, 1); //the loader fills only the first chat
 }
 
 function Chat_loadEmotesffz() {
@@ -445,6 +446,7 @@ function Chat_loadEmotesffz() {
 
 function Chat_loadEmotesSuccessffz(data) {
     ChatLive_loadEmotesffz(JSON.parse(data), 0, true);
+    if (extraEmotes[1]) ChatLive_updateExtraEmotes(extraEmotesDone.ffzGlobal, 1); //the loader fills only the first chat
 }
 
 function Chat_loadChat(id) {

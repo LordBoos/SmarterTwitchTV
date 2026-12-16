@@ -150,6 +150,12 @@ function ChatKick_Channel(chat_number, st, text) {
 
     ChatKick_ViewersApply(chat_number, st, json);
 
+    //7TV, BTTV and FFZ emotes of the channel, only for the Kick chat of a Kick stream (a linked one shows the Twitch channel's)
+    var userId = ChatKick_PositiveInt(json.user_id);
+    if (userId && KickApi_Id(st.slug) === ChatLive_selectedChannel_id[chat_number]) {
+        ChatLive_loadEmotesChannelSeven_tv(chat_number, Chat_Id[chat_number], userId);
+    }
+
     if (st.withHistory && st.channelId) ChatKick_History(chat_number, st);
     ChatKick_Open(chat_number, st);
 }

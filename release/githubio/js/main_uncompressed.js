@@ -8449,9 +8449,16 @@
         VersionBase: '3.0',
         publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
-        WebVersion: 'November 3 2026',
-        WebTag: 777, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebVersion: 'December 17 2026',
+        WebTag: 778, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 17 2026 (Web 778)',
+                changes: [
+                    'Kick streams show the 7TV, BTTV and FFZ emotes of the channel in the chat (7TV by the Kick account, BTTV and FFZ through the Twitch account linked on 7TV)',
+                    'Fix: the 7TV and FFZ global emotes show in the second chat (picture in picture, multistream) too'
+                ]
+            },
             {
                 title: 'November 3 2026 (Web 777)',
                 changes: ['Kick streams show the viewers counter above the chat too (Kick has no chatters count, so it always shows viewers)']
@@ -13479,6 +13486,12 @@
 
         ChatKick_ViewersApply(chat_number, st, json);
 
+        //7TV, BTTV and FFZ emotes of the channel, only for the Kick chat of a Kick stream (a linked one shows the Twitch channel's)
+        var userId = ChatKick_PositiveInt(json.user_id);
+        if (userId && KickApi_Id(st.slug) === ChatLive_selectedChannel_id[chat_number]) {
+            ChatLive_loadEmotesChannelSeven_tv(chat_number, Chat_Id[chat_number], userId);
+        }
+
         if (st.withHistory && st.channelId) ChatKick_History(chat_number, st);
         ChatKick_Open(chat_number, st);
     }
@@ -14499,6 +14512,7 @@
     var ChatLive_ROOMSTATE_Regex = /emote-only=(\d+).*followers-only=(-1|\d+).*r9k=(\d+).*slow=(\d+).*subs-only=(\d+).*/;
 
     var ChatLive_Base_BTTV_url = 'https://cdn.betterttv.net/emote/';
+    var ChatLive_KickTwitchId = {}; //Kick channel id -> Twitch id linked on its 7TV account, BTTV and FFZ know only Twitch
     //Variable initialization end
 
     function ChatLive_Init(chat_number, SkipClear) {
@@ -15161,13 +15175,14 @@
         return srcset.length ? srcset.slice(0, -1) : srcset;
     }
 
-    function ChatLive_loadEmotesChannelBTTV(chat_number, id) {
+    //twitchId: the Twitch account of a Kick channel, the cache stays under the Kick id
+    function ChatLive_loadEmotesChannelBTTV(chat_number, id, twitchId) {
         if (id !== Chat_Id[chat_number]) return;
         ChatLive_CacheTouch(ChatLive_selectedChannel_id[chat_number]);
 
         if (!extraEmotesDone.bttv[ChatLive_selectedChannel_id[chat_number]]) {
             BaseXmlHttpGet(
-                'https://api.betterttv.net/3/cached/users/twitch/' + ChatLive_selectedChannel_id[chat_number],
+                'https://api.betterttv.net/3/cached/users/twitch/' + (twitchId || ChatLive_selectedChannel_id[chat_number]),
                 ChatLive_loadEmotesChannelBTTVSuccess,
                 noop_fun,
                 chat_number,
@@ -15299,13 +15314,13 @@
         }
     }
 
-    function ChatLive_loadEmotesChannelFFZ(chat_number, id) {
+    function ChatLive_loadEmotesChannelFFZ(chat_number, id, twitchId) {
         if (id !== Chat_Id[chat_number]) return;
         ChatLive_CacheTouch(ChatLive_selectedChannel_id[chat_number]);
 
         if (!extraEmotesDone.ffz[ChatLive_selectedChannel_id[chat_number]]) {
             BaseXmlHttpGet(
-                'https://api.frankerfacez.com/v1/room/id/' + ChatLive_selectedChannel_id[chat_number],
+                'https://api.frankerfacez.com/v1/room/id/' + (twitchId || ChatLive_selectedChannel_id[chat_number]),
                 ChatLive_loadEmotesChannelFFZSuccess,
                 noop_fun,
                 chat_number,
@@ -15398,30 +15413,59 @@
         return srcset.length ? srcset.slice(0, -1) : srcset;
     }
 
-    function ChatLive_loadEmotesChannelSeven_tv(chat_number, id) {
+    //kickUserId: numeric user id of a Kick channel (ChatKick_Channel), 7TV knows Kick accounts
+    function ChatLive_loadEmotesChannelSeven_tv(chat_number, id, kickUserId) {
         if (id !== Chat_Id[chat_number]) return;
-        ChatLive_CacheTouch(ChatLive_selectedChannel_id[chat_number]);
+        var channel = ChatLive_selectedChannel_id[chat_number];
+        ChatLive_CacheTouch(channel);
 
-        if (!extraEmotesDone.seven_tv[ChatLive_selectedChannel_id[chat_number]]) {
+        if (!extraEmotesDone.seven_tv[channel]) {
             BaseXmlHttpGet(
-                'https://7tv.io/v3/users/twitch/' + ChatLive_selectedChannel_id[chat_number],
+                'https://7tv.io/v3/users/' + (kickUserId ? 'kick/' + kickUserId : 'twitch/' + channel),
                 ChatLive_loadEmotesChannelSeven_tvSuccess,
                 noop_fun,
                 chat_number,
                 id
             );
         } else {
-            ChatLive_updateExtraEmotes(extraEmotesDone.seven_tv[ChatLive_selectedChannel_id[chat_number]], chat_number);
+            ChatLive_updateExtraEmotes(extraEmotesDone.seven_tv[channel], chat_number);
+            ChatLive_loadEmotesKickTwitch(chat_number, id, ChatLive_KickTwitchId[channel]);
         }
     }
 
     function ChatLive_loadEmotesChannelSeven_tvSuccess(data, chat_number, id) {
         if (id !== Chat_Id[chat_number]) return;
-        ChatLive_CacheTouch(ChatLive_selectedChannel_id[chat_number]);
+        var channel = ChatLive_selectedChannel_id[chat_number];
+        ChatLive_CacheTouch(channel);
 
         data = JSON.parse(data);
         if (!data || !data.id) return;
         ChatLive_loadEmotesseven_tv(data, chat_number, false);
+
+        if (KickApi_IsKickId(channel)) {
+            ChatLive_KickTwitchId[channel] = ChatLive_seven_tv_TwitchId(data);
+            ChatLive_loadEmotesKickTwitch(chat_number, id, ChatLive_KickTwitchId[channel]);
+        }
+    }
+
+    // ponytail: a Kick streamer without a 7TV account gets no BTTV/FFZ either, a linked Twitch login could cover that
+    function ChatLive_loadEmotesKickTwitch(chat_number, id, twitchId) {
+        if (!twitchId) return;
+
+        ChatLive_loadEmotesChannelBTTV(chat_number, id, twitchId);
+        ChatLive_loadEmotesChannelFFZ(chat_number, id, twitchId);
+    }
+
+    // Twitch id among the connections of a 7TV user, numeric only as it goes into urls
+    function ChatLive_seven_tv_TwitchId(data) {
+        var list = data && data.user && data.user.connections,
+            i = 0;
+
+        for (i; list && i < list.length; i++) {
+            if (list[i] && list[i].platform === 'TWITCH' && /^\d{1,15}$/.test(list[i].id)) return list[i].id;
+        }
+
+        return null;
     }
 
     function ChatLive_loadEmotesseven_tv(data, chat_number, isGlobal) {
@@ -18954,7 +18998,7 @@
     }
 
     function Chat_loadSeven_tvGlobalEmotes() {
-        if (!extraEmotesDone.Seven_tvGlobal) {
+        if (!extraEmotesDone.seven_tvGlobal) {
             Chat_BaseLoadUrl('https://7tv.io/v3/emote-sets/global', Chat_loadEmotesSuccessSeven_tv, noop_fun);
         } else {
             ChatLive_updateExtraEmotes(extraEmotesDone.seven_tvGlobal, 0);
@@ -18964,6 +19008,7 @@
 
     function Chat_loadEmotesSuccessSeven_tv(data) {
         ChatLive_loadEmotesseven_tv(JSON.parse(data), 0, true);
+        if (extraEmotes[1]) ChatLive_updateExtraEmotes(extraEmotesDone.seven_tvGlobal, 1); //the loader fills only the first chat
     }
 
     function Chat_loadEmotesffz() {
@@ -18977,6 +19022,7 @@
 
     function Chat_loadEmotesSuccessffz(data) {
         ChatLive_loadEmotesffz(JSON.parse(data), 0, true);
+        if (extraEmotes[1]) ChatLive_updateExtraEmotes(extraEmotesDone.ffzGlobal, 1); //the loader fills only the first chat
     }
 
     function Chat_loadChat(id) {

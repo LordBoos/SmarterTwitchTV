@@ -23,9 +23,16 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
-    WebVersion: 'November 3 2026',
-    WebTag: 777, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebVersion: 'December 17 2026',
+    WebTag: 778, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 17 2026 (Web 778)',
+            changes: [
+                'Kick streams show the 7TV, BTTV and FFZ emotes of the channel in the chat (7TV by the Kick account, BTTV and FFZ through the Twitch account linked on 7TV)',
+                'Fix: the 7TV and FFZ global emotes show in the second chat (picture in picture, multistream) too'
+            ]
+        },
         {
             title: 'November 3 2026 (Web 777)',
             changes: ['Kick streams show the viewers counter above the chat too (Kick has no chatters count, so it always shows viewers)']

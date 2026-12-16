@@ -19,7 +19,8 @@ function sandbox(source = fs.readFileSync('app/specific/ChatLive.js', 'utf8')) {
         Chat_loadBadgesGlobalRequestWithChannel: () => {},
         Chat_tagCSS: () => {}, Chat_div: [{}, {}],
         Chat_loadBadgesTransform: obj => obj,
-        AddUser_UsernameArray: [{id: 'account'}]
+        AddUser_UsernameArray: [{id: 'account'}],
+        KickApi_IsKickId: id => /^kick:/.test(String(id))
     };
     vm.createContext(s); vm.runInContext(source, s);
     s.ChatLive_ElementAdd = msg => rendered.push({id: msg.message, slot: msg.chat_number, time: now});
@@ -390,6 +391,30 @@ for (const rate of [20, 100]) for (const delay of [0, 5000, 30000]) {
     const raw = n => '@badge-info;badges=;color=;display-name=U;emotes;flags;id=' + n + ';tmi-sent-ts=1 :u!u@u.tmi.twitch.tv PRIVMSG #c :m' + n;
     hs.ChatLive_PreLoadChatSuccess(JSON.stringify({messages: [raw(1), raw(2), raw(3)]}), 0, 1);
     check(seen.length === 3, 'history: robotty valueless tags render all messages without throwing');
+}
+{
+    // Kick channel: 7TV by the Kick user id, BTTV and FFZ by the Twitch id linked on 7TV, cached under the Kick id
+    const {s} = sandbox();
+    const urls = [];
+    s.BaseXmlHttpGet = url => urls.push(url); s.emoteTemplate = url => '<img src="' + url + '">'; s.Main_startsWith = (a, b) => a.startsWith(b);
+    s.extraEmotes[0] = {};
+    s.ChatLive_selectedChannel_id = ['kick:haiset', ''];
+    s.ChatLive_loadEmotesChannelSeven_tv(0, 1, 11174402);
+    check(urls[0] === 'https://7tv.io/v3/users/kick/11174402', 'kick: 7TV asked by the Kick user id');
+    const user = conns => JSON.stringify({id: 'u', user: {connections: conns}, emote_set: {emotes: [
+        {name: 'frfr', data: {id: 'e1', name: 'x', host: {url: '//cdn.7tv.app/emote/e1', files: [{name: '1x.webp', format: 'WEBP'}]}}}
+    ]}});
+    s.ChatLive_loadEmotesChannelSeven_tvSuccess(user([{platform: 'KICK', id: '11174402'}, {platform: 'TWITCH', id: '36875967'}]), 0, 1);
+    check(s.extraEmotes[0].frfr && s.extraEmotesDone.seven_tv['kick:haiset'].frfr, 'kick: 7TV emotes shown and cached under the Kick id');
+    check(urls[1] === 'https://api.betterttv.net/3/cached/users/twitch/36875967' && urls[2] === 'https://api.frankerfacez.com/v1/room/id/36875967', 'kick: BTTV and FFZ by the linked Twitch id');
+    s.ChatLive_loadEmotesChannelBTTVSuccess(JSON.stringify({channelEmotes: [{id: 'b1', code: 'WAYTOODANK'}], sharedEmotes: []}), 0, 1);
+    check(s.extraEmotesDone.bttv['kick:haiset'].WAYTOODANK, 'kick: BTTV cached under the Kick id');
+    s.extraEmotes[0] = {}; urls.length = 0;
+    s.ChatLive_loadEmotesChannelSeven_tv(0, 1, 11174402);
+    check(s.extraEmotes[0].frfr && s.extraEmotes[0].WAYTOODANK && urls.join() === 'https://api.frankerfacez.com/v1/room/id/36875967', 'kick: reopen uses the caches, only the missing FFZ is asked again');
+    delete s.extraEmotesDone.seven_tv['kick:haiset']; urls.length = 0;
+    s.ChatLive_loadEmotesChannelSeven_tvSuccess(user([{platform: 'TWITCH', id: '1/../x'}]), 0, 1);
+    check(urls.length === 0, 'kick: a non numeric Twitch id never goes into a url');
 }
 console.log(checks + ' TV scheduler/cache checks passed');
 module.exports = {sandbox, message};
