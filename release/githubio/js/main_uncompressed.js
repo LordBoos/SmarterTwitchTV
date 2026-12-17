@@ -8450,8 +8450,14 @@
         publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
         WebVersion: 'December 17 2026',
-        WebTag: 779, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 780, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 17 2026 (Web 780)',
+                changes: [
+                    'Fix: the bar above a chat with a linked YouTube chat shows the YouTube viewers again (YouTube moved the count to a new place)'
+                ]
+            },
             {
                 title: 'December 17 2026 (Web 779)',
                 changes: [
@@ -19835,16 +19841,25 @@
         );
     }
 
-    // originalViewCount is a plain number string; the viewCount texts are localized ('Právě sleduje: 513')
+    // The count is a plain number string, the viewCount texts are localized ('Právě sleduje: 513'). Since 12/2026 it is
+    // frameworkUpdates...viewCountEntity.viewCountNumber, before it was updateViewershipAction...originalViewCount
     function ChatYouTube_ParseViewers(text) {
         var json = ChatYouTube_ParseJson(text),
-            actions = json && json.actions,
+            batch = json && json.frameworkUpdates && json.frameworkUpdates.entityBatchUpdate,
+            list = batch && batch.mutations,
+            isArray = Object.prototype.toString.call(list) === '[object Array]',
             i = 0,
             view;
-        if (Object.prototype.toString.call(actions) !== '[object Array]') return null;
 
-        for (i; i < actions.length; i++) {
-            view = actions[i] && actions[i].updateViewershipAction;
+        for (i; isArray && i < list.length; i++) {
+            view = list[i] && list[i].payload && list[i].payload.viewCountEntity;
+            if (view && /^\d{1,12}$/.test(view.viewCountNumber)) return Number(view.viewCountNumber);
+        }
+
+        list = json && json.actions;
+        isArray = Object.prototype.toString.call(list) === '[object Array]';
+        for (i = 0; isArray && i < list.length; i++) {
+            view = list[i] && list[i].updateViewershipAction;
             view = view && view.viewCount && view.viewCount.videoViewCountRenderer;
             if (view && /^\d{1,12}$/.test(view.originalViewCount)) return Number(view.originalViewCount);
         }

@@ -1214,7 +1214,10 @@ function statusSandbox() {
     const session = target => { http.length = 0; s.links = {tw: null, yt: {value: target || '@x'}, kick: null}; s.ChatMulti_Start(0, 7, true); return s.ChatStatus_State[0]; };
     const yt = () => s.ChatStatus_State[0].p.yt;
 
+    const META_ENTITY = '{"actions":[{"updateDateTextAction":{}}],"frameworkUpdates":{"entityBatchUpdate":{"mutations":[' +
+        '{"payload":{"likeCountEntity":{}}},{"payload":{"viewCountEntity":{"viewCount":{"simpleText":"Právě sleduje: 21"},"viewCountNumber":"21"}}}]}}}';
     check(s.ChatYouTube_ParseViewers(META) === 513, 'youtube: viewers from originalViewCount, not the localized text');
+    check(s.ChatYouTube_ParseViewers(META_ENTITY) === 21, 'youtube: viewers from viewCountEntity (format since 12/2026)');
     check(s.ChatYouTube_ParseViewers('{"actions":[]}') === null && s.ChatYouTube_ParseViewers('<html>') === null &&
         s.ChatYouTube_ParseViewers(META.replace('"513"', '"5x"')) === null, 'youtube: no or junk count is null');
 
