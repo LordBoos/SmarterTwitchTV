@@ -23,9 +23,13 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
-    WebVersion: 'December 17 2026',
-    WebTag: 780, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebVersion: 'December 28 2026',
+    WebTag: 781, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 28 2026 (Web 781)',
+            changes: ['Fix: the chat of a VOD keeps showing messages after a jump forward or back (it stayed empty after the first chat of the app session)']
+        },
         {
             title: 'December 17 2026 (Web 780)',
             changes: ['Fix: the bar above a chat with a linked YouTube chat shows the YouTube viewers again (YouTube moved the count to a new place)']

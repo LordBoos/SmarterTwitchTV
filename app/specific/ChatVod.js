@@ -226,8 +226,6 @@ function Chat_loadBadgesGlobalRequestWithChannel(chat_number, id, channelId) {
     if (id !== Chat_Id[chat_number]) return;
 
     if (!Chat_GlobalBadges) {
-        BaseXmlHttpGet(Main_helix_api + 'chat/badges/global', Chat_loadBadgesGlobalSuccess, noop_fun, chat_number, id, true);
-
         var theUrl = Main_helix_api + 'chat/badges/global';
 
         BaseXmlHttpGetFull(theUrl, true, id, chat_number + '', channelId + '', null, null, null, Chat_loadBadgesGlobalSuccess, noop_fun);
@@ -244,12 +242,11 @@ function Chat_loadBadgesGlobalRequestWithChannel(chat_number, id, channelId) {
 }
 
 function Chat_loadBadgesGlobalSuccess(obj, id, chat_number, channelId) {
-    if (id !== Chat_Id[chat_number]) return;
+    if (id !== Chat_Id[chat_number] || !obj || !obj.data) return;
 
-    Chat_GlobalBadges = {};
-
+    // Set only once the badges are built: a half set Chat_GlobalBadges ({} without [0]) breaks every later Chat_Init
     Chat_GlobalBadges_Bits_Subs = {};
-    Chat_GlobalBadges[0] = Chat_loadBadgesTransform(obj, '%x', false, chat_number);
+    Chat_GlobalBadges = {0: Chat_loadBadgesTransform(obj, '%x', false, chat_number)};
 
     Chat_GlobalBadges[channelId] = Chat_GlobalBadges[0].replace(/\%x/g, Chat_CssId(channelId));
 

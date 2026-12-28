@@ -416,5 +416,27 @@ for (const rate of [20, 100]) for (const delay of [0, 5000, 30000]) {
     s.ChatLive_loadEmotesChannelSeven_tvSuccess(user([{platform: 'TWITCH', id: '1/../x'}]), 0, 1);
     check(urls.length === 0, 'kick: a non numeric Twitch id never goes into a url');
 }
+{
+    // VOD chat after a seek: global badges must not end half set ({} without [0]), else every later Chat_Init throws
+    const calls = [], tagged = [];
+    const s = {
+        Main_helix_api: 'helix/', noop_fun: () => {}, Chat_Id: [1, 0], Chat_div: [{}, {}],
+        BaseXmlHttpGet: (...a) => calls.push(['base'].concat(a)),
+        BaseXmlHttpGetFull: (...a) => calls.push(['full'].concat(a)),
+        ChatLive_loadBadgesChannel: () => {}, badgeURLSize: 'image_url_4x'
+    };
+    vm.createContext(s); vm.runInContext(fs.readFileSync('app/specific/ChatVod.js', 'utf8'), s);
+    s.Chat_tagCSS = css => tagged.push(css);
+    s.Chat_loadBadgesGlobalRequestWithChannel(0, 1, '27187962');
+    check(calls.length === 1 && calls[0][0] === 'full', 'vod: global badges asked once, by the request that passes the parsed response');
+    s.Chat_loadBadgesGlobalSuccess('{"data":[]}', 1, 0, '27187962');
+    s.Chat_loadBadgesGlobalSuccess({error: 'Unauthorized'}, 1, 0, '27187962');
+    check(s.Chat_GlobalBadges === null, 'vod: an unusable badges response leaves them unloaded, not half set');
+    s.Chat_loadBadgesGlobalSuccess({data: [{set_id: 'moderator', versions: [{id: '1', image_url_4x: 'u'}]}]}, 1, 0, '27187962');
+    calls.length = 0;
+    s.Chat_Id[0] = 2;
+    s.Chat_loadBadgesGlobalRequestWithChannel(0, 2, '27187962');
+    check(calls.length === 0 && typeof s.Chat_GlobalBadges[0] === 'string' && tagged.length === 2, 'vod: a later Chat_Init reuses the loaded global badges');
+}
 console.log(checks + ' TV scheduler/cache checks passed');
 module.exports = {sandbox, message};
