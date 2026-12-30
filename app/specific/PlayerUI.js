@@ -25,6 +25,7 @@ function PlayerUI_Groups() {
             Play_controlsRewind,
             Play_controlsScreeOff,
             Play_controlsLowLatency,
+            Play_controlsStreamSync,
             Play_controlsChapters
         ],
         audio: [
@@ -88,6 +89,7 @@ function PlayerUI_Available(key, group) {
         }
         return true;
     }
+    if (key === Play_controlsStreamSync && (Play_isFullScreen || !Play_StreamSyncSupported)) return false;
     if (key === Play_controlsChapters) return PlayerUI_State.mode === 2 && PlayVod_ChaptersArray.length > 0;
     if (key === Play_controlsOpenLive) return PlayerUI_State.mode > 1 && Boolean(Play_HasLive);
     if (key === Play_controlsOpenVod) return PlayerUI_State.mode === 3 && Boolean(PlayClip_HasVOD);

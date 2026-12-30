@@ -255,6 +255,7 @@
         STR_CHAT_SIDE_FULL,
         STR_CHAT_SIDE,
         STR_SPEED,
+        STR_STREAM_SYNC,
         STR_QUALITY,
         STR_CHAT_VIDEO_MODE,
         STR_NORMAL,
@@ -1852,6 +1853,7 @@
         STR_CHAT_SIDE = 'Side by side, video and chat';
         STR_CHAT_5050 = '50/50 and chats';
         STR_SPEED = 'Speed';
+        STR_STREAM_SYNC = 'Sync both streams';
         STR_QUALITY = 'Quality';
         STR_NORMAL = 'Normal';
         STR_AUTO = 'Auto';
@@ -1916,9 +1918,9 @@
             "Change audio source: Choose the 'Audio source' option at the bottom of the player. If in 50/50 or multistream, use left/right D-pad. If in picture in picture, use previous/next track media keys";
         STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold D-pad down, in 50/50 also hold D-pad right.';
         STR_PICTURE_CONTROLS8 =
-            "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's";
+            "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's, 50/50 does that by itself";
         STR_PICTURE_CONTROLS9 =
-            "Manually sync players: The workaround is to choose the 'Speed' option at the bottom of the player to slow down the stream that is in front or vice versa. Only works for picture in picture mode";
+            "Sync both streams: In 50/50 the two live streams are kept on the same moment automatically. If a streamer adds an extra delay, use left/right on 'Sync both streams' in the player's playback options to fine tune it, or enter to turn it off";
         STR_PICTURE_CONTROLS10 = "Picture in picture video quality: Check the in-app '" + STR_PLAYER_BITRATE + "' settings";
         STR_PICTURE_CONTROLS11 =
             'Close small or bottom video (only picture in picture): Pressing return twice will exit picture in picture or 50/50 mode';
@@ -8447,11 +8449,18 @@
     //Spacing for release maker not trow errors from jshint
     var version = {
         VersionBase: '3.0',
-        publishVersionCode: 397, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-        ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/397/SmarterPurpleTV_3_0_397.apk',
+        publishVersionCode: 398, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+        ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/398/SmarterPurpleTV_3_0_398.apk',
         WebVersion: 'December 30 2026',
-        WebTag: 782, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 783, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 30 2026 (Web 783)',
+                changes: [
+                    '50/50: the two live streams are kept on the same moment, the one that is ahead waits for the other after it starts (needs APK 3.0.398)',
+                    "50/50: 'Sync both streams' in the playback options of the player turns it off or fine tunes it in 0.25 s steps, for a streamer who adds an extra delay"
+                ]
+            },
             {
                 title: 'December 30 2026 (Web 782)',
                 changes: [
@@ -26624,6 +26633,18 @@
         }
     }
 
+    //public boolean SetStreamSync(boolean enabled, int offset)
+    //enabled = keep both 50/50 live streams on the same moment
+    //offset = ms the bottom video stays behind the top one, negative = the top one stays behind
+    //Android specific: true, APKs before it throw here and get false
+    function OSInterface_SetStreamSync(enabled, offset) {
+        try {
+            return Main_IsOn_OSInterface && Android.SetStreamSync(Boolean(enabled), offset) === true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     //public void setBlackListMediaCodec(String qualitiesList)
     //qualitiesList = the start of a qualitie 10 for 1080 pr any 10xx, 9 for 900 or 9xx etc etc
     //Android specific: true
@@ -29181,6 +29202,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
     function Play_onPlayer() {
         //Main_Log('Play_onPlayer');
+        Play_SetStreamSync(0);
 
         if (Main_IsOn_OSInterface && Play_isOn) {
             if (Play_SkipStartAuto) {
@@ -31430,6 +31452,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 Play_controlsRewind,
                 Play_controlsScreeOff,
                 Play_controlsLowLatency,
+                Play_controlsStreamSync,
                 Play_controlsChapters
             ],
             audio: [
@@ -31493,6 +31516,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             }
             return true;
         }
+        if (key === Play_controlsStreamSync && (Play_isFullScreen || !Play_StreamSyncSupported)) return false;
         if (key === Play_controlsChapters) return PlayerUI_State.mode === 2 && PlayVod_ChaptersArray.length > 0;
         if (key === Play_controlsOpenLive) return PlayerUI_State.mode > 1 && Boolean(Play_HasLive);
         if (key === Play_controlsOpenVod) return PlayerUI_State.mode === 3 && Boolean(PlayClip_HasVOD);
@@ -32207,6 +32231,16 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Play_A_Control(Play_LowLatency, Play_controlsLowLatency);
         // The summary line already names the mode; the title is the setting name only.
         Main_textContentWithEle(Play_controls[Play_controlsLowLatency].doc_title, STR_LOW_LATENCY);
+    }
+
+    var Play_StreamSync = 1;
+    var Play_StreamSyncOffset = 0; //ms the bottom video stays behind the top one, negative = the top one stays behind
+    var Play_StreamSyncSupported = false;
+
+    //The offset belongs to the two streams on screen: a new stream resets it, a swap negates it
+    function Play_SetStreamSync(offset) {
+        Play_StreamSyncOffset = offset;
+        Play_StreamSyncSupported = OSInterface_SetStreamSync(Play_StreamSync, offset);
     }
 
     function Play_ResetSpeed() {
@@ -34037,6 +34071,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     var Play_controlsQualityMulti = temp_controls_pos++;
     var Play_controlsScreeOff = temp_controls_pos++;
     var Play_controlsLowLatency = temp_controls_pos++;
+    var Play_controlsStreamSync = temp_controls_pos++;
     var Play_controlsChapters = temp_controls_pos++;
     var Play_MultiStream = temp_controls_pos++;
     var Play_controlsAudio = temp_controls_pos++;
@@ -34729,6 +34764,53 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             },
             bottomArrows: function () {
                 Play_BottomArrows(this.position);
+            }
+        };
+
+        Play_controls[Play_controlsStreamSync] = {
+            //50/50 stream sync
+            ShowInLive: false,
+            ShowInVod: false,
+            ShowInClip: false,
+            ShowInPP: true,
+            ShowInMulti: false,
+            ShowInChat: false,
+            ShowInAudio: false,
+            ShowInAudioPP: false,
+            ShowInAudioMulti: false,
+            ShowInPreview: false,
+            ShowInStay: false,
+            icons: 'chat-delay',
+            offsetY: -7,
+            string: STR_STREAM_SYNC,
+            values: [STR_DISABLED, STR_AUTO],
+            defaultValue: Play_StreamSync,
+            enterKey: function () {
+                Play_StreamSync = Play_StreamSync ? 0 : 1;
+                Main_setItem('Play_StreamSync', Play_StreamSync);
+                Play_SetStreamSync(Play_StreamSyncOffset);
+                this.setLabel();
+            },
+            updown: function (adder) {
+                if (!Play_StreamSync) return;
+
+                Play_SetStreamSync(Math.max(-10000, Math.min(10000, Play_StreamSyncOffset + adder * 250)));
+                this.setLabel();
+            },
+            setLabel: function () {
+                this.defaultValue = Play_StreamSync;
+
+                var text = this.values[Play_StreamSync];
+                if (Play_StreamSync && Play_StreamSyncOffset) {
+                    text +=
+                        STR_UI.separator +
+                        (Play_StreamSyncOffset > 0 ? PlayExtra_data : Play_data).data[1] +
+                        ' +' +
+                        (Math.abs(Play_StreamSyncOffset) / 1000).toFixed(2) +
+                        ' s';
+                }
+
+                Main_textContentWithEle(this.doc_name, text);
             }
         };
 
@@ -36635,6 +36717,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Play_Status_Visible = Main_getItemInt('Play_Status_Visible', 2);
 
         Play_LowLatency = Main_getItemInt('Play_LowLatency', 1);
+        Play_StreamSync = Main_getItemInt('Play_StreamSync', 1);
 
         if (Main_IsOn_OSInterface) {
             //TODO remove this after some app updates
@@ -36645,6 +36728,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             OSInterface_mSetPlayerPosition(Play_PicturePicturePos);
             OSInterface_mSetPlayerSize(Play_PicturePictureSize);
             OSInterface_mSetlatency(Play_LowLatency);
+            Play_SetStreamSync(0);
             Settings_PP_Workaround();
             OSInterface_SetFullScreenPosition(Play_FullScreenPosition);
             OSInterface_SetFullScreenSize(Play_FullScreenSize);
@@ -36911,6 +36995,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     function PlayExtra_loadDataSuccessEnd(playlist, PreventCleanQualities) {
         PlayExtra_data.watching_time = new Date().getTime();
         Play_SetAudioIcon();
+        Play_SetStreamSync(0);
         PlayExtra_data.playlist = playlist;
         PlayExtra_SetPanel();
 
@@ -36966,6 +37051,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     //a JS only swap leaves the video of one stream behind the title and chat of the other
     function PlayExtra_SwitchPlayer() {
         if (Main_IsOn_OSInterface) OSInterface_mSwitchPlayer();
+        Play_SetStreamSync(-Play_StreamSyncOffset);
 
         PlayExtra_SwitchPlayerStoreOld();
         Play_data = JSON.parse(JSON.stringify(PlayExtra_data));

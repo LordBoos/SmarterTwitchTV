@@ -193,6 +193,16 @@ function Play_ResetLowlatency() {
     Main_textContentWithEle(Play_controls[Play_controlsLowLatency].doc_title, STR_LOW_LATENCY);
 }
 
+var Play_StreamSync = 1;
+var Play_StreamSyncOffset = 0; //ms the bottom video stays behind the top one, negative = the top one stays behind
+var Play_StreamSyncSupported = false;
+
+//The offset belongs to the two streams on screen: a new stream resets it, a swap negates it
+function Play_SetStreamSync(offset) {
+    Play_StreamSyncOffset = offset;
+    Play_StreamSyncSupported = OSInterface_SetStreamSync(Play_StreamSync, offset);
+}
+
 function Play_ResetSpeed() {
     Play_A_Control(Play_CurrentSpeed, Play_controlsSpeed);
     Main_textContentWithEle(Play_controls[Play_controlsSpeed].doc_title, STR_SPEED);
@@ -2021,6 +2031,7 @@ var Play_controlsQualityMini = temp_controls_pos++;
 var Play_controlsQualityMulti = temp_controls_pos++;
 var Play_controlsScreeOff = temp_controls_pos++;
 var Play_controlsLowLatency = temp_controls_pos++;
+var Play_controlsStreamSync = temp_controls_pos++;
 var Play_controlsChapters = temp_controls_pos++;
 var Play_MultiStream = temp_controls_pos++;
 var Play_controlsAudio = temp_controls_pos++;
@@ -2713,6 +2724,53 @@ function Play_MakeControls() {
         },
         bottomArrows: function () {
             Play_BottomArrows(this.position);
+        }
+    };
+
+    Play_controls[Play_controlsStreamSync] = {
+        //50/50 stream sync
+        ShowInLive: false,
+        ShowInVod: false,
+        ShowInClip: false,
+        ShowInPP: true,
+        ShowInMulti: false,
+        ShowInChat: false,
+        ShowInAudio: false,
+        ShowInAudioPP: false,
+        ShowInAudioMulti: false,
+        ShowInPreview: false,
+        ShowInStay: false,
+        icons: 'chat-delay',
+        offsetY: -7,
+        string: STR_STREAM_SYNC,
+        values: [STR_DISABLED, STR_AUTO],
+        defaultValue: Play_StreamSync,
+        enterKey: function () {
+            Play_StreamSync = Play_StreamSync ? 0 : 1;
+            Main_setItem('Play_StreamSync', Play_StreamSync);
+            Play_SetStreamSync(Play_StreamSyncOffset);
+            this.setLabel();
+        },
+        updown: function (adder) {
+            if (!Play_StreamSync) return;
+
+            Play_SetStreamSync(Math.max(-10000, Math.min(10000, Play_StreamSyncOffset + adder * 250)));
+            this.setLabel();
+        },
+        setLabel: function () {
+            this.defaultValue = Play_StreamSync;
+
+            var text = this.values[Play_StreamSync];
+            if (Play_StreamSync && Play_StreamSyncOffset) {
+                text +=
+                    STR_UI.separator +
+                    (Play_StreamSyncOffset > 0 ? PlayExtra_data : Play_data).data[1] +
+                    ' +' +
+                    (Math.abs(Play_StreamSyncOffset) / 1000).toFixed(2) +
+                    ' s';
+            }
+
+            Main_textContentWithEle(this.doc_name, text);
         }
     };
 
@@ -4619,6 +4677,7 @@ function Play_PreStart() {
     Play_Status_Visible = Main_getItemInt('Play_Status_Visible', 2);
 
     Play_LowLatency = Main_getItemInt('Play_LowLatency', 1);
+    Play_StreamSync = Main_getItemInt('Play_StreamSync', 1);
 
     if (Main_IsOn_OSInterface) {
         //TODO remove this after some app updates
@@ -4629,6 +4688,7 @@ function Play_PreStart() {
         OSInterface_mSetPlayerPosition(Play_PicturePicturePos);
         OSInterface_mSetPlayerSize(Play_PicturePictureSize);
         OSInterface_mSetlatency(Play_LowLatency);
+        Play_SetStreamSync(0);
         Settings_PP_Workaround();
         OSInterface_SetFullScreenPosition(Play_FullScreenPosition);
         OSInterface_SetFullScreenSize(Play_FullScreenSize);

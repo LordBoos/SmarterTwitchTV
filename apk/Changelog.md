@@ -64,6 +64,12 @@ November 1 2026 (3.0.396)
 * Fix: on MTK TVs the small picture-in-picture window stays on top after a swap.
 * Fix: the bottom rows of Settings and its dialogs can be reached again, and two screens are no longer shown and controlled at once.
 
+December 30 2026 (3.0.398)
+==============
+
+* 50/50: the two live streams are kept on the same moment, the one that is ahead waits for the other after it starts.
+* 50/50: 'Sync both streams' in the playback options of the player turns the sync off or fine tunes it in 0.25 s steps, for a streamer who adds an extra delay.
+
 December 30 2026 (3.0.397)
 ==============
 

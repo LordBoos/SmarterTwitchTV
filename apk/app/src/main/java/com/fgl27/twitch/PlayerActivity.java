@@ -83,6 +83,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.Renderer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
+import androidx.media3.exoplayer.hls.HlsManifest;
+import androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist;
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
@@ -166,6 +168,9 @@ public class PlayerActivity extends Activity {
     private boolean deviceIsTV;
     private boolean MultiStreamEnable;
     private boolean isFullScreen = true;
+    private boolean SyncEnabled = true;
+    private int SyncOffset = 0; //ms the bottom video of 50/50 stays behind the top one, negative = the top one stays behind
+    private volatile ExoPlayer SyncHeld;
     private boolean CheckSource = true;
     private int PicturePicturePosition = 0;
     private int PicturePictureSize = 1; //sizes are 0 , 1 , 2, 3, 4
@@ -864,6 +869,8 @@ public class PlayerActivity extends Activity {
         PlayerObj[position].IsPlaying = false;
 
         PlayerObj[position].LatencyOffSet = 0;
+
+        SyncSchedule(1000);
     }
 
     //Simple release function
@@ -1128,6 +1135,80 @@ public class PlayerActivity extends Activity {
 
         for (int i = 0; i < 2; i++) {
             PlayerObjUpdateTrackSelector(i, PPTrackParametersPos(i));
+        }
+
+        SyncSchedule(1000);
+    }
+
+    //How far behind real time the displayed moment is, C.TIME_UNSET when the player can't be synced now
+    private long SyncLatency(int position) {
+        ExoPlayer player = PlayerObj[position].player;
+
+        //isPlaying() of the custom media3 is also true when buffering, a stalled stream (ad break) must not hold the other one
+        if (
+            player == null || PlayerObj[position].Type != 1 || !player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_READY
+        ) return C.TIME_UNSET;
+
+        //Only the date time of the first segment is used, it is wrong after a gap in the playlist (removed ads)
+        if (player.getCurrentManifest() instanceof HlsManifest) {
+            List<HlsMediaPlaylist.Segment> segments = ((HlsManifest) player.getCurrentManifest()).mediaPlaylist.segments;
+
+            if (
+                !segments.isEmpty() &&
+                segments.get(0).relativeDiscontinuitySequence != segments.get(segments.size() - 1).relativeDiscontinuitySequence
+            ) return C.TIME_UNSET;
+        }
+
+        return player.getCurrentLiveOffset();
+    }
+
+    //50/50: keep both live streams on the same moment (EXT-X-PROGRAM-DATE-TIME) by holding the one that is ahead.
+    //ponytail: with the speed adjustment setting on, a held stream slowly speeds back to its own latency and is held again
+    private final Runnable SyncRun = () -> {
+        SyncSchedule(2000);
+
+        if (!SyncEnabled || !PicturePicture || isFullScreen || MultiStreamEnable) {
+            SyncStop();
+            return;
+        }
+
+        long Latency0 = SyncLatency(0);
+        long Latency1 = SyncLatency(1);
+        if (Latency0 == C.TIME_UNSET || Latency1 == C.TIME_UNSET) return;
+
+        long Ahead = Latency1 - Latency0 - SyncOffset; //positive = the top one is ahead
+        long Hold = Math.abs(Ahead);
+
+        if (BuildConfig.DEBUG) {
+            Log.i(TAG, "SyncRun Latency0 " + Latency0 + " Latency1 " + Latency1 + " Ahead " + Ahead);
+        }
+
+        //A bigger difference is a stream with a wrong date time, see getCurrentLiveOffset
+        if (Hold < 200 || Hold > 15000) return;
+
+        int position = Ahead > 0 ? 0 : 1;
+        SyncSchedule(Hold);
+        SyncHeld = PlayerObj[position].player;
+        SyncHeld.setPlayWhenReady(false);
+
+        //The chat delay follows the new latency
+        LoadUrlWebView("javascript:smartTwitchTV.ChatLive_SetLatency(" + position + "," + ((position == 0 ? Latency0 : Latency1) + Hold) + ")");
+    };
+
+    //Ends a running hold and checks again after the delay
+    private void SyncSchedule(long delay) {
+        SyncStop();
+        MainThreadHandler.postDelayed(SyncRun, delay);
+    }
+
+    private void SyncStop() {
+        MainThreadHandler.removeCallbacks(SyncRun);
+
+        ExoPlayer held = SyncHeld;
+        SyncHeld = null;
+
+        for (int i = 0; i < 2; i++) {
+            if (held != null && PlayerObj[i].player == held) held.setPlayWhenReady(true);
         }
     }
 
@@ -3096,6 +3177,7 @@ public class PlayerActivity extends Activity {
                             PlayerObjUpdateTrackSelector(4, PlayerObj[PlayerObjPosition].trackSelectorParametersPosition);
 
                             ReUsePlayer(PlayerObjPosition);
+                            SyncSchedule(1000);
                         } else {
                             if (PlayerObj[4].player != null) Clear_PreviewPlayer();
 
@@ -3650,6 +3732,7 @@ public class PlayerActivity extends Activity {
         public void PlayPauseChange() {
             runOnUiThread(() -> {
                 if (PlayerObj[0].player != null) {
+                    SyncSchedule(1000);
                     boolean state = !PlayerObj[0].player.isPlaying();
 
                     for (int i = 0; i < PlayerAccount; i++) {
@@ -3665,6 +3748,8 @@ public class PlayerActivity extends Activity {
         @JavascriptInterface
         public void PlayPause(boolean state) {
             runOnUiThread(() -> {
+                SyncSchedule(1000);
+
                 for (int i = 0; i < PlayerAccount; i++) {
                     if (PlayerObj[i].player != null) PlayerObj[i].player.setPlayWhenReady(state);
                 }
@@ -3675,7 +3760,7 @@ public class PlayerActivity extends Activity {
 
         @JavascriptInterface
         public boolean getPlaybackState() {
-            return PlayerObj[0].IsPlaying;
+            return PlayerObj[0].IsPlaying || SyncHeld != null;
         }
 
         @JavascriptInterface
@@ -3818,6 +3903,17 @@ public class PlayerActivity extends Activity {
             return true;
         }
 
+        //Returns true so the web knows this APK supports it
+        @JavascriptInterface
+        public boolean SetStreamSync(boolean enabled, int offset) {
+            runOnUiThread(() -> {
+                SyncEnabled = enabled;
+                SyncOffset = offset;
+                SyncSchedule(500);
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public void msetPlayer(boolean surface_view, boolean FullScreen) {
             runOnUiThread(() -> {
@@ -3839,6 +3935,7 @@ public class PlayerActivity extends Activity {
         public void EnableMultiStream(boolean MainBig, int offset) {
             runOnUiThread(() -> {
                 MultiStreamEnable = true;
+                SyncStop();
                 if (MainBig) SetMultiStreamMainBig(offset);
                 else SetMultiStream();
             });
@@ -4043,6 +4140,9 @@ public class PlayerActivity extends Activity {
 
                 PlayerEventListenerClear(position, 0, 0); //player_Ended
             } else if (playbackState == Player.STATE_BUFFERING) {
+                //Don't keep one stream on hold for another that stalled
+                if (SyncHeld != null) SyncSchedule(1000);
+
                 //Use the player buffer as a player check state to prevent be buffering for ever
                 //If buffer for too long check because the player may have froze
                 PlayerObj[position].CheckHandler.removeCallbacksAndMessages(null);
@@ -4085,6 +4185,8 @@ public class PlayerActivity extends Activity {
                             );
 
                             LoadUrlWebView("javascript:smartTwitchTV.ChatLive_SetLatency(" + position + "," + LiveOffset + ")");
+
+                            SyncSchedule(1000);
                         }
                     } else {
                         LoadUrlWebView("javascript:smartTwitchTV.Play_UpdateDuration(" + PlayerObj[position].player.getDuration() + ")");

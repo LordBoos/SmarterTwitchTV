@@ -289,13 +289,13 @@ check(full.length === 1 && full[0] === 'helix', 'multi: twitch slot goes the hel
 // title and chat of one stream over the video of the other)
 const sw = {calls: [], Main_IsOn_OSInterface: true, Main_values: {Main_Go: 0}, Main_aGame: 5, Main_SaveValues: () => {}, Play_isFullScreen: false, Play_volumes: [1, 2],
     Play_data: {data: ['', 'Tw'], playlist: 'a'}, PlayExtra_data: {data: ['', 'Ki'], playlist: 'b'}, PlayExtra_data_old: null,
-    OSInterface_mSwitchPlayer: () => sw.calls.push('java'), ChatLive_Switch: () => sw.calls.push('chatSwitch'), Play_UpdateMainStream: (a, b) => sw.calls.push('main' + a),
+    OSInterface_mSwitchPlayer: () => sw.calls.push('java'), Play_StreamSyncOffset: 500, Play_SetStreamSync: offset => sw.calls.push('sync' + offset), ChatLive_Switch: () => sw.calls.push('chatSwitch'), Play_UpdateMainStream: (a, b) => sw.calls.push('main' + a),
     PlayExtra_UpdatePanel: () => sw.calls.push('panel'), Main_innerHTML: () => {}, STR_SPACE_HTML: ' ', Play_SetExternalQualities: () => {}, Play_extractQualities: () => [], Play_SetAudioIcon: () => {},
     Play_showWarningMiddleDialog: () => {}, Play_GetErrorCode: () => '', Play_CloseSmall: () => sw.calls.push('close'), STR_LIVE: '', STR_IS_OFFLINE: '', STR_PLAYER_ERROR: '', STR_BR: '', STR_PLAYER_ERROR_MULTI: '', STR_PLAYER_LAG_ERRO: '', Main_Set_history: () => {}};
 vm.createContext(sw);
 extract('app/specific/PlayExtra.js', ['PlayExtra_SwitchPlayer', 'PlayExtra_SwitchPlayerStoreOld', 'PlayExtra_SwitchPlayerResStoreOld', 'PlayExtra_End_success'], sw);
 sw.PlayExtra_SwitchPlayer();
-check(sw.calls[0] === 'java' && sw.calls.filter(c => c === 'java').length === 1 && sw.calls.indexOf('chatSwitch') !== -1 && sw.Play_data.data[1] === 'Ki' && sw.PlayExtra_data.data[1] === 'Tw', 'swap: java swap inside PlayExtra_SwitchPlayer, data and chat swapped');
+check(sw.calls[0] === 'java' && sw.calls.filter(c => c === 'java').length === 1 && sw.calls.indexOf('chatSwitch') !== -1 && sw.calls[1] === 'sync-500' && sw.Play_data.data[1] === 'Ki' && sw.PlayExtra_data.data[1] === 'Tw', 'swap: java swap inside PlayExtra_SwitchPlayer, data and chat swapped');
 sw.calls.length = 0;
 sw.Play_isFullScreen = true;
 sw.PlayExtra_SwitchPlayer();

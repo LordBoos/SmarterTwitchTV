@@ -1341,6 +1341,7 @@ function Play_extractCodec(input) {
 
 function Play_onPlayer() {
     //Main_Log('Play_onPlayer');
+    Play_SetStreamSync(0);
 
     if (Main_IsOn_OSInterface && Play_isOn) {
         if (Play_SkipStartAuto) {

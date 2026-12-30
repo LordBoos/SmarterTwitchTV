@@ -398,6 +398,7 @@ function en_USLang() {
     STR_CHAT_SIDE = 'Side by side, video and chat';
     STR_CHAT_5050 = '50/50 and chats';
     STR_SPEED = 'Speed';
+    STR_STREAM_SYNC = 'Sync both streams';
     STR_QUALITY = 'Quality';
     STR_NORMAL = 'Normal';
     STR_AUTO = 'Auto';
@@ -462,9 +463,9 @@ function en_USLang() {
         "Change audio source: Choose the 'Audio source' option at the bottom of the player. If in 50/50 or multistream, use left/right D-pad. If in picture in picture, use previous/next track media keys";
     STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold D-pad down, in 50/50 also hold D-pad right.';
     STR_PICTURE_CONTROLS8 =
-        "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's";
+        "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's, 50/50 does that by itself";
     STR_PICTURE_CONTROLS9 =
-        "Manually sync players: The workaround is to choose the 'Speed' option at the bottom of the player to slow down the stream that is in front or vice versa. Only works for picture in picture mode";
+        "Sync both streams: In 50/50 the two live streams are kept on the same moment automatically. If a streamer adds an extra delay, use left/right on 'Sync both streams' in the player's playback options to fine tune it, or enter to turn it off";
     STR_PICTURE_CONTROLS10 = "Picture in picture video quality: Check the in-app '" + STR_PLAYER_BITRATE + "' settings";
     STR_PICTURE_CONTROLS11 =
         'Close small or bottom video (only picture in picture): Pressing return twice will exit picture in picture or 50/50 mode';

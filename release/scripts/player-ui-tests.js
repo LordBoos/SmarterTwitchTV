@@ -198,6 +198,15 @@ const s = {
 for (const name of new Set(source.match(/\bSTR_[A-Z_0-9]+\b/g))) if (!(name in s)) s[name] = name;
 vm.createContext(s);
 vm.runInContext(constants, s);
+ast.walk(
+    new UglifyJS.TreeWalker(node => {
+        if (
+            (node instanceof UglifyJS.AST_Defun && node.name.name === 'Play_SetStreamSync') ||
+            (node instanceof UglifyJS.AST_Var && node.definitions.length === 1 && /^Play_StreamSync/.test(node.definitions[0].name.name))
+        )
+            vm.runInContext(node.print_to_string(), s);
+    })
+);
 // Provide only initialization dependencies used by object literals (not callback dependencies).
 for (const statement of assignments) {
     const initializers = [];
@@ -227,7 +236,7 @@ function check(value, label) {
     assert.ok(value, label);
     checks++;
 }
-check(Object.keys(s.Play_controls).length === 49, 'all production control declarations loaded');
+check(Object.keys(s.Play_controls).length === 50, 'all production control declarations loaded');
 const mapped = new Set(Object.values(s.PlayerUI_Groups()).flat());
 for (const key of Object.keys(s.Play_controls))
     check(
@@ -362,6 +371,33 @@ check(!s.PlayerUI_Available(s.Play_controlsAudioVol2, 'audio'), 'empty third slo
 s.Play_MultiEnable = false;
 s.PlayExtra_PicturePicture = true;
 check(s.PlayerUI_Available(s.Play_controlsQualityMini, 'quality'), 'PiP quality/restart remains reachable');
+/* 50/50 stream sync: only side by side and with an APK that supports it, a swap negates the fine tuning. */
+{
+    const sync = s.Play_controls[s.Play_controlsStreamSync],
+        sent = () => JSON.stringify(s.syncSent);
+    s.OSInterface_SetStreamSync = (enabled, offset) => {
+        s.syncSent = [enabled, offset];
+        return true;
+    };
+    s.Play_data = {data: ['', 'Top']};
+    s.PlayExtra_data = {data: ['', 'Bottom']};
+    sync.doc_name = element('sync-name');
+    check(!s.PlayerUI_Available(s.Play_controlsStreamSync, 'playback'), 'no stream sync in PiP');
+    s.Play_isFullScreen = false;
+    check(!s.PlayerUI_Available(s.Play_controlsStreamSync, 'playback'), 'no stream sync with an older APK');
+    s.Play_SetStreamSync(0);
+    check(s.PlayerUI_Available(s.Play_controlsStreamSync, 'playback') && sent() === '[1,0]', '50/50 stream sync is on by default');
+    sync.updown(1);
+    sync.updown(1);
+    check(sent() === '[1,500]' && /Bottom \+0\.50 s$/.test(sync.doc_name.textContent), 'up delays the bottom stream');
+    s.Play_SetStreamSync(-s.Play_StreamSyncOffset);
+    sync.setLabel();
+    check(sent() === '[1,-500]' && /Top \+0\.50 s$/.test(sync.doc_name.textContent), 'the delay follows the stream after a swap');
+    sync.enterKey(1);
+    sync.updown(1);
+    check(sent() === '[0,-500]' && !/ s$/.test(sync.doc_name.textContent), 'enter turns the sync off, off ignores the fine tuning');
+    s.Play_isFullScreen = true;
+}
 s.PlayExtra_PicturePicture = false;
 s.PlayerUI_State.frames = [{group: 'bar', index: 0}];
 s.PlayerUI_ScheduleHide();

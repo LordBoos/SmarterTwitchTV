@@ -647,6 +647,18 @@ function OSInterface_SetHybridDecoders(hwMax, capHeight) {
     }
 }
 
+//public boolean SetStreamSync(boolean enabled, int offset)
+//enabled = keep both 50/50 live streams on the same moment
+//offset = ms the bottom video stays behind the top one, negative = the top one stays behind
+//Android specific: true, APKs before it throw here and get false
+function OSInterface_SetStreamSync(enabled, offset) {
+    try {
+        return Main_IsOn_OSInterface && Android.SetStreamSync(Boolean(enabled), offset) === true;
+    } catch (e) {
+        return false;
+    }
+}
+
 //public void setBlackListMediaCodec(String qualitiesList)
 //qualitiesList = the start of a qualitie 10 for 1080 pr any 10xx, 9 for 900 or 9xx etc etc
 //Android specific: true

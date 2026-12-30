@@ -134,6 +134,7 @@ function PlayExtra_ResumeResultEnd(responseObj, checkHost) {
 function PlayExtra_loadDataSuccessEnd(playlist, PreventCleanQualities) {
     PlayExtra_data.watching_time = new Date().getTime();
     Play_SetAudioIcon();
+    Play_SetStreamSync(0);
     PlayExtra_data.playlist = playlist;
     PlayExtra_SetPanel();
 
@@ -189,6 +190,7 @@ function PlayExtra_SwitchPlayerResStoreOld() {
 //a JS only swap leaves the video of one stream behind the title and chat of the other
 function PlayExtra_SwitchPlayer() {
     if (Main_IsOn_OSInterface) OSInterface_mSwitchPlayer();
+    Play_SetStreamSync(-Play_StreamSyncOffset);
 
     PlayExtra_SwitchPlayerStoreOld();
     Play_data = JSON.parse(JSON.stringify(PlayExtra_data));

@@ -21,11 +21,18 @@
 //Spacing for release maker not trow errors from jshint
 var version = {
     VersionBase: '3.0',
-    publishVersionCode: 397, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-    ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/397/SmarterPurpleTV_3_0_397.apk',
+    publishVersionCode: 398, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+    ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/398/SmarterPurpleTV_3_0_398.apk',
     WebVersion: 'December 30 2026',
-    WebTag: 782, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 783, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 30 2026 (Web 783)',
+            changes: [
+                '50/50: the two live streams are kept on the same moment, the one that is ahead waits for the other after it starts (needs APK 3.0.398)',
+                "50/50: 'Sync both streams' in the playback options of the player turns it off or fine tunes it in 0.25 s steps, for a streamer who adds an extra delay"
+            ]
+        },
         {
             title: 'December 30 2026 (Web 782)',
             changes: [
