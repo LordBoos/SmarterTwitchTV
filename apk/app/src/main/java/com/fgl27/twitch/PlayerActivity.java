@@ -1121,15 +1121,19 @@ public class PlayerActivity extends Activity {
         if (FullScreen) {
             PlayerObj[0].playerView.setLayoutParams(PlayerViewDefaultSize);
             UpdateSizePosSmall(1, false);
-
-            //reset track selector as SwitchPlayer may have skipped if isFullScreen == false
-            for (int i = 0; i < 2; i++) {
-                PlayerObjUpdateTrackSelector(i, i);
-            }
         } else {
             PlayerObj[0].playerView.setLayoutParams(PlayerViewSmallSize[3][0]); //center top 50% width x height
             PlayerObj[1].playerView.setLayoutParams(PlayerViewSmallSize[7][0]); //center bottom 50% width x height
         }
+
+        for (int i = 0; i < 2; i++) {
+            PlayerObjUpdateTrackSelector(i, PPTrackParametersPos(i));
+        }
+    }
+
+    //In 50/50 both videos have the same size, so both use the main player limits (0), the small player ones (1) are for picture in picture
+    private int PPTrackParametersPos(int position) {
+        return isFullScreen ? position : 0;
     }
 
     //Give every position back its own view and move the players into them (decoders keep running, only the output surface changes)
@@ -1350,7 +1354,7 @@ public class PlayerActivity extends Activity {
 
         if (PlayerObj[PlayerObjPos].trackSelector != null) {
             if (BLACKLISTED_QUALITIES == null) PlayerObj[PlayerObjPos].trackSelector.setParameters(TrackParameters(PlayerObjPos, ParametersPos));
-            else setEnabledQualities(ParametersPos);
+            else setEnabledQualities(PlayerObjPos);
         }
     }
 
@@ -1454,7 +1458,9 @@ public class PlayerActivity extends Activity {
             PlayerObj[i].playerView.setLayoutParams(MultiStreamPlayerViewLayout[i]);
         }
 
-        PlayerObjUpdateTrackSelector(0, 1);
+        for (int i = 0; i < 2; i++) {
+            PlayerObjUpdateTrackSelector(i, 1);
+        }
     }
 
     public void UnSetMultiStream() {
@@ -3075,13 +3081,14 @@ public class PlayerActivity extends Activity {
                 // as all players are on a paused state before doing the changes
                 MainThreadHandler.postDelayed(
                     () -> {
-                        boolean mReUsePlayer = CanReUsePlayer(mainPlaylistString, MultiStreamEnable ? 1 : PlayerObjPosition);
+                        int trackParametersPos = MultiStreamEnable ? 1 : PPTrackParametersPos(PlayerObjPosition);
+                        boolean mReUsePlayer = CanReUsePlayer(mainPlaylistString, trackParametersPos);
 
                         Set_PlayerObj(
                             false,
                             Type,
                             ResumePosition,
-                            MultiStreamEnable ? 1 : PlayerObjPosition, // always 0 or 1... so safe to use position
+                            trackParametersPos,
                             PlayerObjPosition
                         );
 
@@ -3130,7 +3137,7 @@ public class PlayerActivity extends Activity {
                         false,
                         Type,
                         ResumePosition,
-                        position, // always 0 or 1... so safe to use position
+                        PPTrackParametersPos(position), // position is always 0 or 1
                         position
                     );
 

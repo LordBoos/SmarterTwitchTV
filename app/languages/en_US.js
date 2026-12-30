@@ -423,7 +423,7 @@ function en_USLang() {
         "This is used to prevent lag on low-end devices when playing multiple videos at the same time (most devices will lag by skipping frames in that situation, as they are only made to play a single video). Also helps limit the internet bandwidth use in case you need a limit that also sets the 'Default player quality' to auto quality. The recommended resolution/bitrate for all small players is 720p/3 Mbps and unlimited for main or big players for most low-end devices.";
     STR_PLAYER_BITRATE_SUMMARY_ETC =
         'Different values here for main and small player resolution and or bitrate may cause a short buffering/loading when changing it with the main player in picture-in-picture mode (pressing down will change the players). To prevent this, set both values to the same at the cost of possible lag. The best indication of too high of a bitrate is a constant accumulation of skipped frames or a constant buffering of the stream.';
-    STR_PLAYER_MAIN = 'Main player, for the big player of the picture in picture or the Top player 50/50';
+    STR_PLAYER_MAIN = 'Main player, for the big player of the picture in picture and both 50/50 players';
     STR_PLAYER_RES_SMALL = 'Small players, for the small player of the picture in picture mode and all multistream players';
     STR_PLAYER_BITRATE_MAIN = 'Bitrate - ' + STR_PLAYER_MAIN;
     STR_PLAYER_BITRATE_SMALL = 'Bitrate - ' + STR_PLAYER_RES_SMALL;
@@ -460,7 +460,7 @@ function en_USLang() {
     STR_PICTURE_CONTROLS6 = 'Change small video size (only picture in picture): Right D-pad';
     STR_PICTURE_CONTROLS7 =
         "Change audio source: Choose the 'Audio source' option at the bottom of the player. If in 50/50 or multistream, use left/right D-pad. If in picture in picture, use previous/next track media keys";
-    STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold down D-pad.';
+    STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold D-pad down, in 50/50 also hold D-pad right.';
     STR_PICTURE_CONTROLS8 =
         "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's";
     STR_PICTURE_CONTROLS9 =

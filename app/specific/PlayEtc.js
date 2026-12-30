@@ -1679,6 +1679,9 @@ function Play_handleKeyUp(e) {
             if (Play_MultiEnable) Play_MultiKeyDown();
             else PlayExtra_SwitchPlayer();
         }
+    } else if (e.keyCode === KEY_RIGHT) {
+        Play_handleKeyUpEndClear();
+        if (!Play_EndUpclear) Play_AudioChangeLeftRight();
     }
 }
 
@@ -1778,7 +1781,12 @@ function Play_handleKeyDown(e) {
                 OSInterface_mSwitchPlayerSize(Play_PicturePictureSize);
                 Main_setItem('Play_PicturePictureSize', Play_PicturePictureSize);
             } else if (PlayExtra_PicturePicture && !Play_isFullScreen) {
-                Play_AudioChangeLeftRight();
+                //Click changes the audio source, hold enables both
+                Main_clearAllPlayerEvents();
+                Main_addEventListener('keyup', Play_handleKeyUp);
+                Play_EndUpclear = false;
+                Play_EndUpclearCalback = Play_handleKeyDown;
+                Play_EndUpclearID = Main_setTimeout(Play_PP_Multi_KeyDownHold, Screens_KeyUptimeout, Play_EndUpclearID);
             } else if (!PlayExtra_PicturePicture && !Play_isFullScreen) {
                 Play_ChatFullScreenKeyRight();
             } else {

@@ -21,11 +21,18 @@
 //Spacing for release maker not trow errors from jshint
 var version = {
     VersionBase: '3.0',
-    publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-    ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
-    WebVersion: 'December 28 2026',
-    WebTag: 781, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    publishVersionCode: 397, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+    ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/397/SmarterPurpleTV_3_0_397.apk',
+    WebVersion: 'December 30 2026',
+    WebTag: 782, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 30 2026 (Web 782)',
+            changes: [
+                '50/50: hold D-pad right to hear both streams at once, hold it again to go back to one; a short press still changes the audio source',
+                '50/50: both streams use the quality limits of the main player, the second one no longer drops to a lower quality (needs APK 3.0.397)'
+            ]
+        },
         {
             title: 'December 28 2026 (Web 781)',
             changes: ['Fix: the chat of a VOD keeps showing messages after a jump forward or back (it stayed empty after the first chat of the app session)']

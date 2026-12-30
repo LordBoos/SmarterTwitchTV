@@ -104,4 +104,77 @@ s.UIFocus_Clear();
 /* Preference fallback: an unset remote_controls value must behave as Legacy, verified by
  * the same suppression rules the Direct policy relies on. */
 check(s.UIFocus_Stack.length === 0, 'stack clean between policies');
+/* 50/50: a short D-pad right switches the audio on release, holding it enables both audios (hold again restores). */
+{
+    const path = 'app/specific/PlayEtc.js';
+    const src = fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+    const cut = (from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+    const listeners = {};
+    let timer = null;
+    const no = () => false;
+    const p = {
+        Play_isOn: true,
+        Play_MultiEnable: false,
+        PlayExtra_PicturePicture: true,
+        Play_isFullScreen: false,
+        Play_EndUpclearID: null,
+        Play_audio_enable: [1, 0, 0, 0],
+        Play_data: {data: ['', 'top']},
+        PlayExtra_data: {data: ['', 'bottom']},
+        KEY_LEFT: 37,
+        KEY_UP: 38,
+        KEY_RIGHT: 39,
+        KEY_DOWN: 40,
+        KEY_ENTER: 13,
+        STR_AUDIO_SOURCE: '',
+        STR_SPACE_HTML: '',
+        STR_PLAYER_MULTI_ALL: 'all',
+        Screens_KeyUptimeout: 500,
+        Main_Slice: a => a.slice(),
+        Main_isScene2DocVisible: () => true,
+        Play_screeOn: no,
+        Play_isPanelShowing: no,
+        UserLiveFeed_isPreviewShowing: no,
+        Play_MultiDialogVisible: no,
+        Play_isChatShown: () => true,
+        Play_isEndDialogVisible: no,
+        Play_showWarningMiddleDialog: no,
+        OSInterface_SetAudioEnabled: no,
+        OSInterface_ApplyAudio: no,
+        Play_SetAudioIcon: no,
+        Main_clearAllPlayerEvents: () => delete listeners.keydown,
+        Main_addEventListener: (type, fn) => (listeners[type] = fn),
+        Main_removeEventListener: type => delete listeners[type],
+        Main_setTimeout: fn => (timer = fn),
+        Main_clearTimeout: () => (timer = null)
+    };
+    vm.createContext(p);
+    vm.runInContext(
+        cut('function Play_IsAllAudioEnabled(', 'function Play_MultiKeyDown(') +
+            cut('function Play_handleKeyUp(', 'function Play_keyUpEnd(') +
+            cut('function Play_handleKeyUpEndClear(', '\nvar Play_controls ='),
+        p
+    );
+    listeners.keydown = p.Play_handleKeyDown;
+    const fire = type => listeners[type] && listeners[type]({keyCode: 39});
+    const audio = () => p.Play_audio_enable.slice(0, 2).join('');
+    const press = held => {
+        fire('keydown');
+        fire('keydown'); // key repeat
+        if (held) timer();
+        fire('keyup');
+    };
+
+    press(false);
+    check(audio() === '01', '50/50: a short right switches the audio once');
+    press(true);
+    check(audio() === '11', '50/50: holding right enables both audios and the release does not switch');
+    press(true);
+    check(audio() === '01', '50/50: holding right again restores the previous audio');
+    press(true);
+    press(false);
+    check(audio() === '10', '50/50: a short right after both goes back to a single audio');
+    check(listeners.keydown === p.Play_handleKeyDown && !listeners.keyup, '50/50: the key owner is restored');
+}
+
 console.log(checks + ' remote input checks passed');

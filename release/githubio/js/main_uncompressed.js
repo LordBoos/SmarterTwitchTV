@@ -1877,7 +1877,7 @@
             "This is used to prevent lag on low-end devices when playing multiple videos at the same time (most devices will lag by skipping frames in that situation, as they are only made to play a single video). Also helps limit the internet bandwidth use in case you need a limit that also sets the 'Default player quality' to auto quality. The recommended resolution/bitrate for all small players is 720p/3 Mbps and unlimited for main or big players for most low-end devices.";
         STR_PLAYER_BITRATE_SUMMARY_ETC =
             'Different values here for main and small player resolution and or bitrate may cause a short buffering/loading when changing it with the main player in picture-in-picture mode (pressing down will change the players). To prevent this, set both values to the same at the cost of possible lag. The best indication of too high of a bitrate is a constant accumulation of skipped frames or a constant buffering of the stream.';
-        STR_PLAYER_MAIN = 'Main player, for the big player of the picture in picture or the Top player 50/50';
+        STR_PLAYER_MAIN = 'Main player, for the big player of the picture in picture and both 50/50 players';
         STR_PLAYER_RES_SMALL = 'Small players, for the small player of the picture in picture mode and all multistream players';
         STR_PLAYER_BITRATE_MAIN = 'Bitrate - ' + STR_PLAYER_MAIN;
         STR_PLAYER_BITRATE_SMALL = 'Bitrate - ' + STR_PLAYER_RES_SMALL;
@@ -1914,7 +1914,7 @@
         STR_PICTURE_CONTROLS6 = 'Change small video size (only picture in picture): Right D-pad';
         STR_PICTURE_CONTROLS7 =
             "Change audio source: Choose the 'Audio source' option at the bottom of the player. If in 50/50 or multistream, use left/right D-pad. If in picture in picture, use previous/next track media keys";
-        STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold down D-pad.';
+        STR_PICTURE_CONTROLS3 = 'Change audio source for all videos: Hold D-pad down, in 50/50 also hold D-pad right.';
         STR_PICTURE_CONTROLS8 =
             "Player restart: Choose the 'Player restart' option at the bottom of the player. This will only restart the players, which is useful fpr syncing the player and the chat. This will not sync one player's content with another's";
         STR_PICTURE_CONTROLS9 =
@@ -8447,11 +8447,18 @@
     //Spacing for release maker not trow errors from jshint
     var version = {
         VersionBase: '3.0',
-        publishVersionCode: 396, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-        ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/396/SmarterPurpleTV_3_0_396.apk',
-        WebVersion: 'December 28 2026',
-        WebTag: 781, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        publishVersionCode: 397, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+        ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/397/SmarterPurpleTV_3_0_397.apk',
+        WebVersion: 'December 30 2026',
+        WebTag: 782, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 30 2026 (Web 782)',
+                changes: [
+                    '50/50: hold D-pad right to hear both streams at once, hold it again to go back to one; a short press still changes the audio source',
+                    '50/50: both streams use the quality limits of the main player, the second one no longer drops to a lower quality (needs APK 3.0.397)'
+                ]
+            },
             {
                 title: 'December 28 2026 (Web 781)',
                 changes: [
@@ -33688,6 +33695,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 if (Play_MultiEnable) Play_MultiKeyDown();
                 else PlayExtra_SwitchPlayer();
             }
+        } else if (e.keyCode === KEY_RIGHT) {
+            Play_handleKeyUpEndClear();
+            if (!Play_EndUpclear) Play_AudioChangeLeftRight();
         }
     }
 
@@ -33787,7 +33797,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                     OSInterface_mSwitchPlayerSize(Play_PicturePictureSize);
                     Main_setItem('Play_PicturePictureSize', Play_PicturePictureSize);
                 } else if (PlayExtra_PicturePicture && !Play_isFullScreen) {
-                    Play_AudioChangeLeftRight();
+                    //Click changes the audio source, hold enables both
+                    Main_clearAllPlayerEvents();
+                    Main_addEventListener('keyup', Play_handleKeyUp);
+                    Play_EndUpclear = false;
+                    Play_EndUpclearCalback = Play_handleKeyDown;
+                    Play_EndUpclearID = Main_setTimeout(Play_PP_Multi_KeyDownHold, Screens_KeyUptimeout, Play_EndUpclearID);
                 } else if (!PlayExtra_PicturePicture && !Play_isFullScreen) {
                     Play_ChatFullScreenKeyRight();
                 } else {

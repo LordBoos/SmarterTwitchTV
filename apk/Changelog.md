@@ -64,6 +64,13 @@ November 1 2026 (3.0.396)
 * Fix: on MTK TVs the small picture-in-picture window stays on top after a swap.
 * Fix: the bottom rows of Settings and its dialogs can be reached again, and two screens are no longer shown and controlled at once.
 
+December 30 2026 (3.0.397)
+==============
+
+* 50/50: both streams use the quality limits of the main player, the second one no longer drops to a lower quality. The small player limits still apply to picture in picture and multistream.
+* 50/50: hold D-pad right to hear both streams at once, hold it again to go back to one; a short press still changes the audio source.
+* Fix: with blocked resolutions the quality limits were applied to the wrong player in some mode changes.
+
 October 11 2026 (3.0.390)
 ==============
 
