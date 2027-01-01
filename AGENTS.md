@@ -30,6 +30,7 @@ Focused fixture harnesses (not complete end-to-end coverage):
 ```bash
 node release/scripts/phonechat-tests.js          # phone logic and mock DOM; add --built for generated bundle
 node release/scripts/update-tests.js
+node release/scripts/watch-tests.js              # minute-watched reports (channel points, watch streaks) and the bonus claim
 node release/scripts/phonechat-collector-tests.js
 node release/scripts/chat-optimization-tests.js # TV scheduler/cache with fake clock
 node release/scripts/grid-window-tests.js        # browse grid row window; add --built for generated bundle

@@ -23,9 +23,16 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 398, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/LordBoos/SmarterTwitchTV/releases/download/398/SmarterPurpleTV_3_0_398.apk',
-    WebVersion: 'December 30 2026',
-    WebTag: 783, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebVersion: 'January 1 2027',
+    WebTag: 784, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'January 1 2027 (Web 784)',
+            changes: [
+                'Fix: watching Twitch live streams with a logged in user counts for channel points, watch time and watch streaks (the app never reported the watched minutes to Twitch)',
+                'The channel points bonus of the watched Twitch live stream is claimed automatically'
+            ]
+        },
         {
             title: 'December 30 2026 (Web 783)',
             changes: [

@@ -348,6 +348,8 @@ function Main_initWindowsEnd() {
 
     Main_setTimeout(AddUser_UpdateUserAllUsers, 30000);
 
+    PlayWatch_TickId = Main_setInterval(PlayWatch_Tick, 60000, PlayWatch_TickId); //Never cleared, it does nothing when no live is playing
+
     Main_setTimeout(Screens_BlockUpdateAllIds, 60000);
 
     Main_SetStringsSecondary();
